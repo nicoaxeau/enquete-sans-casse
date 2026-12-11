@@ -614,14 +614,12 @@ function stageClear(){const st=St;G.state='clear';st.phase='done';A.stopMusic();
   $('#v-clear').innerHTML='<p class="stg">STAGE '+(G.stage+1)+(zc?' PARFAIT !':' TERMINÉ !')+'</p><dl class="tally"><div><dt>FUITES TROUVÉES</dt><dd>'+st.found+' / '+st.def.total+'</dd></div><div><dt>BONUS TEMPS</dt><dd>+'+sc(tb)+'</dd></div><div><dt>BONUS ZÉRO CASSE</dt><dd>'+(zc?'+'+sc(zc):'RATÉ')+'</dd></div>'+(life?'<div><dt>CARREAU BONUS</dt><dd>+1</dd></div>':'')+'<div class="tot"><dt>SCORE</dt><dd>'+pad(G.score)+'</dd></div></dl>'+
    '<div class="tip"><b>LE SAVAIS-TU ?</b>'+st.def.tip+'</div><button class="start pulse" id="btnNext" type="button">'+(last?'SCORE FINAL':'STAGE SUIVANT')+'</button>';
   setTimeout(()=>{if(G.state==='clear'){view('v-clear');A.music('menu');const b=$('#btnNext');if(b)b.focus();}},reduce?50:950);}
-function gameOver(why){G.state='over';if(St)St.phase='dead';A.stopMusic();A.over();
-  $('#v-over').innerHTML='<p class="big">GAME OVER</p><p class="sname">'+why+'</p><p class="final">SCORE <b>'+pad(G.score)+'</b></p><div class="row"><button class="start" id="btnCont" type="button">CONTINUER</button><button class="btn2" id="btnStop" type="button">ARRÊTER</button></div><p class="ctl">Continuer : tu reprends ce stage avec 3 carreaux et la moitié de ton score. Seule une partie terminée entre au classement.</p>';
-  setTimeout(()=>{if(G.state==='over')view('v-over');},reduce?50:1100);}
+function gameOver(why){G.state='over';if(St)St.phase='dead';A.stopMusic();A.over();banner('GAME OVER','bad',1600);setTimeout(()=>{if(G.state==='over')finish(false,why);},reduce?50:1600);}
 const rank=v=>v>=22000?'LÉGENDE DU SANS-CASSE':v>=13000?'AS DU DIAGNOSTIC':v>=6000?'APPRENTI DÉTECTEUR':'STAGIAIRE DE LA FLAQUE';
-function finish(win){G.state='end';St=null;A.stopMusic();if(win)A.clear();setTimeout(()=>{if(G.state==='end'&&A.cur!=='menu')A.music('menu');},win?1300:300);
-  const sent=win&&G.score>0;if(sent)LB.send(ME.n,G.score,ME.a);
-  $('#v-end').innerHTML='<p class="stg sm">'+(win?'MISSION ACCOMPLIE !':'FIN DE PARTIE')+'</p><p class="who big2"><canvas id="endAv" width="16" height="16"></canvas><span>'+ME.n+'</span></p><p class="final">SCORE FINAL <b>'+pad(G.score)+'</b></p><p class="rank">'+rank(G.score)+'</p>'+
-   '<p class="msg'+(sent?' ok':'')+'">'+(sent?'SCORE ENVOYÉ AU CLASSEMENT !':'PARTIE NON TERMINÉE : SCORE NON CLASSÉ.')+'</p><div class="board" data-n="10"></div>'+
+function finish(win,why){G.state='end';St=null;A.stopMusic();if(win)A.clear();setTimeout(()=>{if(G.state==='end'&&A.cur!=='menu')A.music('menu');},win?1300:300);
+  const sent=G.score>0;if(sent)LB.send(ME.n,G.score,ME.a);
+  $('#v-end').innerHTML=(win?'<p class="stg sm">MISSION ACCOMPLIE !</p>':'<p class="big">GAME OVER</p><p class="sname">'+(why||'')+'</p>')+'<p class="who big2"><canvas id="endAv" width="16" height="16"></canvas><span>'+ME.n+'</span></p><p class="final">SCORE FINAL <b>'+pad(G.score)+'</b></p><p class="rank">'+rank(G.score)+'</p>'+
+   '<p class="msg'+(sent?' ok':'')+'">'+(sent?'SCORE ENVOYÉ AU CLASSEMENT !':'ZÉRO POINT : RIEN À CLASSER.')+'</p><div class="board" data-n="10"></div>'+
    '<div class="credits"><b>DANS LA VRAIE VIE, C\'EST UN MÉTIER.</b><p>Les techniciens Ax\'eau trouvent les fuites sans rien casser : caméra thermique, écoute au sol, colorant, caméra d\'inspection, gaz traceur. Ils localisent et diagnostiquent en toute indépendance.</p><small>En France, 1 litre d\'eau potable sur 5 se perd dans les fuites des réseaux (21 %, observatoire Sispea, données 2024).</small><img src="'+$('.credit img').src+'" alt="Ax’eau. L’eau nous engage."></div>'+
    '<div class="row"><button class="start" id="btnReplay" type="button">REJOUER</button><a class="btn2" href="https://www.ax-eau.com" target="_blank" rel="noopener">DÉCOUVRIR AX\'EAU</a></div>';
   view('v-end');drawAv($('#endAv').getContext('2d'),ME.a);LB.paint();if(!sent)LB.load();}
