@@ -121,8 +121,14 @@ p,h1,h2{margin:0}
 .live{color:var(--vert)}
 .live::before{content:"";display:inline-block;width:8px;height:8px;background:currentColor;margin-right:6px;animation:blink 1s steps(2) infinite}
 .live.off{color:var(--gris)}
-.board ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.board li{display:grid;grid-template-columns:2.4em 20px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px;font:400 clamp(8px,2cqw,12px)/1 var(--px);color:var(--blanc)}
+.board ol{list-style:none;margin:0;padding:0 5px 0 0;display:grid;gap:2px}
+.roll{position:relative;max-height:calc(var(--n,10)*30px - 2px);overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--mag) transparent}
+.roll::-webkit-scrollbar{width:6px}
+.roll::-webkit-scrollbar-thumb{background:var(--mag)}
+.roll:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.board .mine{margin-top:8px;padding-top:7px;border-top:2px dotted var(--mag);font:400 clamp(8px,1.9cqw,11px)/1.4 var(--px);color:var(--jaune);text-align:center}
+.board li span:first-child{text-align:right}
+.board li{display:grid;grid-template-columns:4.1em 20px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px;font:400 clamp(8px,2cqw,12px)/1 var(--px);color:var(--blanc)}
 .board li.me{background:var(--jaune);color:var(--noir)}
 .board li canvas{width:20px;height:20px;image-rendering:crisp-edges;image-rendering:pixelated}
 .board li span:nth-child(3){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
@@ -408,10 +414,11 @@ const LB={rows:[],online:null,busy:false,pending:[],
   try{fetch(CFG.form,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:CFG.entry+'='+encodeURIComponent(['2',n,sc,a,ME.id].join('|'))}).then(()=>setTimeout(()=>this.load(),3500)).catch(()=>{});}catch(e){}},
  paint(){const row=(r,i)=>'<li'+(r.n===ME.n?' class="me"':'')+'><span>'+(i+1)+'.</span><canvas data-a="'+(r.a|0)+'" width="16" height="16"></canvas><span>'+r.n+'</span><span>'+pad(r.s)+'</span></li>';
   for(const el of document.querySelectorAll('.board')){const n=+el.dataset.n||10,rows=this.rows,mi=rows.findIndex(r=>r.n===ME.n);
-   let h='<h2><span>CLASSEMENT</span><span class="live'+(this.online?'':' off')+'">'+(this.online===null?'CONNEXION...':this.online?'EN DIRECT':'HORS LIGNE')+'</span></h2>';
+   let h='<h2><span>CLASSEMENT'+(rows.length?' · '+rows.length+' JOUEUR'+(rows.length>1?'S':''):'')+'</span><span class="live'+(this.online?'':' off')+'">'+(this.online===null?'CONNEXION...':this.online?'EN DIRECT':'HORS LIGNE')+'</span></h2>';
    if(!rows.length)h+='<p class="empty">'+(this.online===false?'Classement injoignable pour le moment.':'Aucun score pour l\'instant. À toi d\'ouvrir le bal !')+'</p>';
-   else h+='<ol>'+rows.slice(0,n).map(row).join('')+(mi>=n?row(rows[mi],mi):'')+'</ol>';
-   if(el._h!==h){el._h=h;el.innerHTML=h;for(const c of el.querySelectorAll('canvas[data-a]'))drawAv(c.getContext('2d'),+c.dataset.a);}}}
+   else h+='<div class="roll" style="--n:'+n+'" tabindex="0" role="region" aria-label="Classement complet"><ol>'+rows.map(row).join('')+'</ol></div>'+(mi>=0?'<p class="mine">TA PLACE : '+(mi+1)+(mi?'e':'er')+' SUR '+rows.length+'</p>':'');
+   if(el._h!==h){const old=el.querySelector('.roll'),top=old?old.scrollTop:0;el._h=h;el.innerHTML=h;for(const c of el.querySelectorAll('canvas[data-a]'))drawAv(c.getContext('2d'),+c.dataset.a);
+    const sc=el.querySelector('.roll');if(sc){const me=sc.querySelector('li.me');if(el.dataset.me&&!el._seen&&me&&sc.clientHeight){el._seen=true;sc.scrollTop=Math.max(0,me.offsetTop-(sc.clientHeight-me.offsetHeight)/2);el._hold=performance.now()+4500;}else sc.scrollTop=top;el._y=null;}}}}
 };
 let St=null,lastMark=0,bannerT=0;
 const pf=$('#pf'),g=pf.getContext('2d');g.imageSmoothingEnabled=false;
@@ -698,7 +705,7 @@ const rank=v=>v>=RANKS[0]?'LÉGENDE DU SANS-CASSE':v>=RANKS[1]?'AS DU DIAGNOSTIC
 function finish(win,why){G.state='end';St=null;A.stopMusic();if(win)A.clear();setTimeout(()=>{if(G.state==='end'&&A.cur!=='menu')A.music('menu');},win?1300:300);
   const sent=G.score>0;if(sent)LB.send(ME.n,G.score,ME.a);
   $('#v-end').innerHTML=(win?'<p class="stg sm">MISSION ACCOMPLIE !</p>':'<p class="big">GAME OVER</p><p class="sname">'+(why||'')+'</p>')+'<p class="who big2"><canvas id="endAv" width="16" height="16"></canvas><span>'+ME.n+'</span></p><p class="final">SCORE FINAL <b>'+pad(G.score)+'</b></p><p class="rank">'+rank(G.score)+'</p>'+
-   '<p class="msg'+(sent?' ok':'')+'">'+(sent?'SCORE ENVOYÉ AU CLASSEMENT !':'ZÉRO POINT : RIEN À CLASSER.')+'</p><div class="board" data-n="10"></div>'+
+   '<p class="msg'+(sent?' ok':'')+'">'+(sent?'SCORE ENVOYÉ AU CLASSEMENT !':'ZÉRO POINT : RIEN À CLASSER.')+'</p><div class="board" data-n="10" data-me="1"></div>'+
    '<div class="credits"><b>DANS LA VRAIE VIE, C\'EST UN MÉTIER.</b><p>Les techniciens Ax\'eau trouvent les fuites sans rien casser : caméra thermique, écoute au sol, colorant, caméra d\'inspection, gaz traceur. Ils localisent et diagnostiquent en toute indépendance.</p><small>En France, 1 litre d\'eau potable sur 5 se perd dans les fuites des réseaux (21 %, observatoire Sispea, données 2024).</small><small>Dans cette partie, Jérôme s\'est expliqué '+(G.jme||0)+' fois.</small><img src="'+$('.credit img').src+'" alt="Ax’eau. L’eau nous engage."></div>'+
    '<div class="row"><button class="start" id="btnReplay" type="button">REJOUER</button><a class="btn2" href="https://www.ax-eau.com" target="_blank" rel="noopener">DÉCOUVRIR AX\'EAU</a></div>';
   view('v-end');drawAv($('#endAv').getContext('2d'),ME.a);LB.paint();if(!sent)LB.load();}
@@ -728,7 +735,15 @@ function render(now){const c=g,st=St,d=st.def;d.render(c,st,now);
   if(st.phase==='hunt'&&st.ptr.on&&d.cursor)d.cursor(c,st,now);
   for(const p of st.picks){if(!(reduce||p.t>.8||(now/90|0)%2))continue;if(p.k==='chrono'){spr(c,CLOCK,p.x-4,p.y-4,{r:K.rouge,w:K.blanc,k:K.noir});ring(c,p.x,p.y,8,K.rouge);}else{const gd=p.k==='gold';spr(c,DROP,p.x-4,p.y-6,gd?{b:K.jaune,w:K.blanc,k:'#a06a00'}:{b:'#cfd8ff',w:K.blanc,k:'#5a6a9a'});ring(c,p.x,p.y,9,gd?K.jaune:'#cfd8ff');}}
   for(const p of st.parts)R(c,p.x,p.y,2,2,p.c);}
-let last=0;function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;if(St&&!$('#game').hidden){if(G.state==='play')update(dt,now);if(St)render(now);}requestAnimationFrame(loop);}
+function rollTick(dt,now){if(reduce)return;for(const el of document.querySelectorAll('.board')){const sc=el.querySelector('.roll');if(!sc||sc.offsetParent===null)continue;const max=sc.scrollHeight-sc.clientHeight;if(max<4)continue;
+  if(el._hov&&!sc.matches(':hover'))el._hov=false;if(el._hold==null)el._hold=now+2200;if(el._hov||now<el._hold){el._y=null;continue;}
+  if(el._back){el._back=false;sc.scrollTo({top:0,behavior:'smooth'});el._y=null;el._hold=now+3000;continue;}
+  if(el._y==null)el._y=sc.scrollTop;el._y+=dt*24;if(el._y>=max){el._y=max;el._hold=now+2000;el._back=true;}sc.scrollTop=el._y;}}
+function rollOf(e){const t=e.target;return t&&t.closest?t.closest('.roll'):null;}
+for(const t of ['pointerdown','wheel','touchstart','touchmove','keydown'])document.addEventListener(t,e=>{const sc=rollOf(e);if(sc){const b=sc.parentElement;b._hold=performance.now()+3500;b._y=null;b._back=false;}},{passive:true,capture:true});
+document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'){const sc=rollOf(e);if(sc)sc.parentElement._hov=true;}});
+document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'){const sc=rollOf(e);if(sc&&!sc.contains(e.relatedTarget)){sc.parentElement._hov=false;sc.parentElement._hold=performance.now()+1200;}}});
+let last=0;function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;rollTick(dt,now);if(St&&!$('#game').hidden){if(G.state==='play')update(dt,now);if(St)render(now);}requestAnimationFrame(loop);}
 
 /* ---------- commandes ---------- */
 function pos(e){const r=pf.getBoundingClientRect(),s=PW/r.width;let px=e.clientX-r.left,py=e.clientY-r.top;if(e.pointerType==='touch'&&St&&St.def.aim)py-=46*clamp((r.height-py)/70,0,1);return[clamp(Math.round(px*s),0,PW-1),clamp(Math.round(py*s),0,PH-1)];}
