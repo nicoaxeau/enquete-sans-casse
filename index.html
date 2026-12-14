@@ -405,7 +405,7 @@ const ME=(m=>m&&typeof m.id==='string'?{n:NAME_RE.test(m.n)?m.n:'',a:m.a|0,id:m.
 const G={state:'boot',score:0,lives:3,stage:0,casse:0,av:0};
 /* Contrôle des scores. Les anciennes lignes (une par partie) ne comptent que si Google les a horodatées avant OLD_END.
    Depuis, une partie = une ligne au début et une à la fin de chaque stage, signées et chaînées ; l'horodatage Google fait foi. */
-const OLD_END=Date.UTC(2026,11,14,8,56,0)/1000,OUT=['oljf208s','qt4urlmq','46k5tux2'],CAP=[40000,40000,40000,20000,45000],WMIN=76,WMAX=107,FMAX=80;
+const OLD_END=Date.UTC(2026,11,14,8,56,0)/1000,OUT=['oljf208s','qt4urlmq','46k5tux2'],CAP=[40000,40000,40000,20000,45000],WMIN=76,WMAX=107,FMAX=90;
 const KEY=[34,34,72,92,88,121,69,113,77,80,98,114,96,78,111,68,102,100,122,33,66,109,98,36].map(c=>String.fromCharCode(c^23)).join('');
 function h53(t){let a=0xdeadbeef^t.length,b=0x41c6ce57^t.length;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}
  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36);}
@@ -750,7 +750,7 @@ function finish(win,why){G.state='end';St=null;A.stopMusic();if(win)A.clear();se
 const RANKS=[80000,50000,22000],PK={gold:{t:2.6,gap:[15,22]},silver:{t:3.8,gap:[10,16]}};
 function spawnPick(st,k,t){const f=st.def.field;st.picks.push({k,x:Math.round(rnd(f[0],f[2])),y:Math.round(rnd(f[1],f[3])),t,t0:t});A.blip();}
 function update(dt,rdt,now){const st=St;
-  if(st.phase==='ready'){st.readyT-=dt;if(st.readyT<=.6&&!st.go){st.go=true;banner('GO !','good',520);A.go();}if(st.readyT<=0){st.phase='hunt';if(st.def.begin)st.def.begin(st);}}
+  if(st.phase==='ready'){st.readyT-=rdt;if(st.readyT<=.6&&!st.go){st.go=true;banner('GO !','good',520);A.go();}if(st.readyT<=0){st.time+=Math.max(-st.t0,st.readyT);st.phase='hunt';if(st.def.begin)st.def.begin(st);}}
   else if(st.phase==='hunt'||st.phase==='hold'){st.time-=rdt;st.el+=rdt;if(st.comboT>0){st.comboT-=rdt;if(st.comboT<=0&&st.combo>1){st.combo=1;hud();}}
     if(st.time<=10){st.alarm-=dt;if(st.alarm<=0){st.alarm=st.time<=5?.5:1;A.alarm();}}
     if(st.time<=0){st.time=0;stageClear();return;}
